@@ -3,155 +3,192 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>7-gangeren — Snake-regnespill</title>
+  <title>Memory: Hinduistiske begreper</title>
   <style>
-    :root{--bg:#0b7aa1;--panel:#ffffff;--accent:#ff6b6b;--muted:#efefef}
-    html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;background:linear-gradient(180deg,var(--bg),#08a3c6);color:#052d34}
-    .wrap{max-width:900px;margin:24px auto;padding:18px;background:rgba(255,255,255,0.95);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,0.12)}
-    header{display:flex;align-items:center;gap:18px}
-    h1{font-size:20px;margin:0}
-    p.lead{margin:6px 0 12px;color:#2b535b}
-    .game-area{display:flex;gap:16px;flex-wrap:wrap}
-    canvas{background:#071726;border-radius:8px;border:4px solid #0f4b58}
-    .sidebar{flex:1;min-width:230px}
-    .panel{background:var(--panel);padding:12px;border-radius:8px;margin-bottom:12px;box-shadow:0 4px 10px rgba(3,36,41,0.06)}
-    .panel h2{margin:0 0 8px;font-size:14px}
-    .stats{display:flex;flex-direction:column;gap:8px}
-    .stat{display:flex;justify-content:space-between}
-    .controls{display:flex;gap:8px;flex-wrap:wrap}
-    button{background:var(--accent);color:white;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
-    button.secondary{background:#4aa3c6}
-    footer{font-size:12px;color:#325b61;margin-top:8px}
-    .hint{font-size:13px;color:#0f4b58}
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#7dd3fc;--light:#e6eef6}
+    *{box-sizing:border-box}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;background:linear-gradient(180deg,#021024 0%,#07263a 100%);color:var(--light);min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px}
+    h1{margin:0 0 12px;font-size:20px}
+    p.lead{margin:0 0 18px;opacity:.9}
+    .game{width:100%;max-width:880px}
+    .controls{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+    button{background:var(--accent);border:0;padding:8px 12px;border-radius:8px;color:#012;cursor:pointer;font-weight:600}
+    .stats{margin-left:auto;font-size:14px;opacity:.95}
+    .grid{display:grid;gap:12px}
+    /* 14 kort -> 7 par. Grid responsive */
+    .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    @media (max-width:700px){.grid{grid-template-columns:repeat(3,1fr)}}
+    @media (max-width:420px){.grid{grid-template-columns:repeat(2,1fr)}}
+
+    .card{position:relative;padding-top:115%;background:transparent;border-radius:10px;perspective:900px}
+    .inner{position:absolute;inset:0;border-radius:10px;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.2,.9,.3,1)}
+    .flipped .inner{transform:rotateY(180deg)}
+    .face{position:absolute;inset:0;backface-visibility:hidden;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:12px;text-align:center}
+    .front{background:linear-gradient(180deg,#07243a,#0b2b3f);box-shadow:inset 0 -6px 18px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.04)}
+    .back{background:var(--card);transform:rotateY(180deg);border:2px solid rgba(255,255,255,.03);box-shadow:0 6px 18px rgba(0,0,0,.5)}
+    .term{font-size:18px;font-weight:700;color:var(--accent)}
+    .def{font-size:14px;line-height:1.25;color:#dbeaf6}
+    .matched{opacity:.35;filter:grayscale(.3)}
+    footer{margin-top:18px;font-size:14px;opacity:.9}
+    .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;background:#06202e;padding:12px 16px;border-radius:10px;border:1px solid rgba(255,255,255,.04)}
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header>
-      <h1>7‑gangeren — Snake‑regnespill</h1>
-    </header>
-    <p class="lead">Styr slangen og spis riktig svar på spørsmålene i 7‑gangen. Spis feil svar og du mister liv. Laget for å kunne limes rett inn i GitHub som én HTML‑fil.</p>
+  <div class="game">
+    <h1>Memory: hinduistiske begreper</h1>
+    <p class="lead">Match begrepet med riktig forklaring. Klikk på to kort for å sjekke om det er par. Lykke til på prøven!</p>
 
-    <div class="game-area">
-      <div>
-        <canvas id="game" width="640" height="480"></canvas>
-      </div>
-
-      <aside class="sidebar">
-        <div class="panel">
-          <h2>Spørsmål</h2>
-          <div id="question" style="font-size:20px;font-weight:600">7 × ? = ?</div>
-          <div class="hint">Spis riktig tall på brettet (de er mat).</div>
-        </div>
-
-        <div class="panel stats">
-          <div class="stat"><span>Score</span><strong id="score">0</strong></div>
-          <div class="stat"><span>Runde</span><strong id="round">1</strong></div>
-          <div class="stat"><span>Liv</span><strong id="lives">3</strong></div>
-          <div class="stat"><span>Riktig</span><strong id="correctCount">0</strong></div>
-        </div>
-
-        <div class="panel">
-          <h2>Kontroller</h2>
-          <div class="controls">
-            <button id="startBtn">Start / Restart</button>
-            <button id="pauseBtn" class="secondary">Pause</button>
-          </div>
-          <p style="margin-top:8px">Piltaster eller WASD for å styre.</p>
-        </div>
-
-        <div class="panel">
-          <h2>Instruks</h2>
-          <ol style="margin:6px 0 0;padding-left:18px">
-            <li>Start spillet.</li>
-            <li>Et spørsmål vises (7 × n).</li>
-            <li>Spis tallet som gir riktig svar.</li>
-            <li>Feil svar: -1 liv. Riktig: +1 poeng + slange vokser.</li>
-          </ol>
-        </div>
-
-      </aside>
+    <div class="controls">
+      <button id="restart">Start på nytt</button>
+      <div class="stats">Forsøk: <span id="moves">0</span> — Par funnet: <span id="found">0</span>/7</div>
     </div>
 
-    <footer>God fornøyelse! Laget for klasserommet — tilpass gjerne spørsmål eller utseende.</footer>
+    <div id="grid" class="grid" aria-live="polite"></div>
   </div>
 
+  <footer>
+    Lagret som én HTML-fil — legg i et GitHub-repository eller åpne filen lokalt i nettleseren.
+  </footer>
+
+  <div id="toast" class="toast" style="display:none"></div>
+
   <script>
-  // =====================
-  // Snake + 7-gangeren
-  // Norsk kommentarer
-  // =====================
+    // Begreper og enkle forklaringer (norsk)
+    const pairs = [
+      {term: 'Trimurti', def: 'De tre hovedgudene i hinduismen: Brahma (skapelse), Vishnu (opprettholdelse) og Shiva (ødeleggelse/transformasjon).'},
+      {term: 'Avatar', def: 'En guds inkarnerte form eller nedstigning til jorden, ofte brukt om Vishnus former som Rama og Krishna.'},
+      {term: 'Shiva', def: 'En av de viktigste gudene; knyttet til ødeleggelse, transformasjon, yoga og meditasjon.'},
+      {term: 'Vishnu', def: 'Guden som opprettholder og beskytter universet; kommer ofte som avatarer for å gjenopprette orden.'},
+      {term: 'Brahma', def: 'Skaperguden i hinduismen, del av Trimurti; står for skapelsen av universet og levende vesener.'},
+      {term: 'Brahman', def: 'Den ultimate, altomfattende virkeligheten eller verdenssjel i hinduistisk filosofi.'},
+      {term: 'Ganesha', def: 'Guden med elefanthode som fjerner hindringer; assosiert med begynnelse, visdom og læring.'}
+    ];
 
-  const canvas = document.getElementById('game');
-  const ctx = canvas.getContext('2d');
-  const gridSize = 20; // størrelse på én celle i px
-  const cols = Math.floor(canvas.width / gridSize);
-  const rows = Math.floor(canvas.height / gridSize);
+    // Lag et array hvor hver term og definisjon er to separate kort (par)
+    let cards = [];
+    pairs.forEach((p, idx) => {
+      cards.push({id:idx, kind:'term', text:p.term});
+      cards.push({id:idx, kind:'def', text:p.def});
+    });
 
-  // DOM
-  const questionEl = document.getElementById('question');
-  const scoreEl = document.getElementById('score');
-  const roundEl = document.getElementById('round');
-  const livesEl = document.getElementById('lives');
-  const correctEl = document.getElementById('correctCount');
-  const startBtn = document.getElementById('startBtn');
-  const pauseBtn = document.getElementById('pauseBtn');
+    const grid = document.getElementById('grid');
+    const movesEl = document.getElementById('moves');
+    const foundEl = document.getElementById('found');
+    const restartBtn = document.getElementById('restart');
+    const toast = document.getElementById('toast');
 
-  // spilltilstand
-  let snake, dir, foodItems, score, lives, round, running, correctCount, paused;
-  let speed = 8; // oppdateringer per sekund
+    let first = null, second = null, lock = false, moves = 0, found = 0;
 
-  function newGame(){
-    snake = [{x: Math.floor(cols/2), y: Math.floor(rows/2)}];
-    dir = {x:1,y:0};
-    score = 0; lives = 3; round = 1; correctCount = 0; paused = false;
-    generateRound();
-    running = true;
-    speed = 8;
-    updateUI();
-  }
-
-  // Generer et spørsmål for 7-gangeren
-  function generateRound(){
-    // velg multiplikator 1..12
-    const multiplier = Math.floor(Math.random()*12)+1;
-    const correctAnswer = 7 * multiplier;
-
-    // Hold spørsmålstekst
-    questionEl.textContent = `7 × ${multiplier} = ?`;
-
-    // plasser flere svar-«matbiter», sørg for at ett er riktig
-    foodItems = [];
-
-    // lager liste med forslag: korrekt + 5 tilfeldige (noen kan være like)
-    const answers = new Set();
-    answers.add(correctAnswer);
-    while(answers.size < 6){
-      // lag et tall i området 1..84 (7*12=84) men også litt utenfor
-      const maybe = Math.floor(Math.random()*100)+1;
-      answers.add(maybe);
+    function shuffle(a){
+      for(let i=a.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];
+      }
     }
 
-    const arr = Array.from(answers);
-    // plasser dem tilfeldig på brettet
-    for(let i=0;i<arr.length;i++){
-      foodItems.push(placeFood(arr[i]));
+    function buildGrid(){
+      grid.innerHTML='';
+      shuffle(cards);
+      cards.forEach((c, index)=>{
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.id = c.id;
+        card.dataset.kind = c.kind;
+        card.innerHTML = `
+          <div class="inner">
+            <div class="face front">
+              <div>
+                <div style="font-size:13px;opacity:.9">Spørsmål</div>
+                <div style="height:8px"></div>
+                <div style="font-weight:700">?</div>
+              </div>
+            </div>
+            <div class="face back">
+              <div class="${c.kind==='term' ? 'term' : 'def'}">${escapeHtml(shorten(c.text, 180))}</div>
+            </div>
+          </div>
+        `;
+        card.addEventListener('click',()=>onCardClick(card,index));
+        grid.appendChild(card);
+      });
+      // reset stats
+      moves=0;found=0;updateStats();
     }
 
-    // Merk hvilket som er riktig
-    foodItems.forEach(f=> f.isCorrect = (f.value === correctAnswer));
-  }
+    function shorten(s,max){
+      return s.length>max? s.slice(0,max-1)+'…' : s;
+    }
 
-  function placeFood(value){
-    // finn et ledig sted ikke på slange
-    let x,y,collision;
-    do{
-      x = Math.floor(Math.random()*cols);
-      y = Math.floor(Math.random()*rows);
-      collision = snake.some(s=>s.x===x && s.y===y) || foodItems?.some(f=>f.x===x && f.y===y);
-    }while(collision);
-    return {x,y,value};
-  }
+    function escapeHtml(str){
+      return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
 
-  // input
-  window
+    function onCardClick(card, index){
+      if(lock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+      card.classList.add('flipped');
+      const id = card.dataset.id;
+      const kind = card.dataset.kind;
+      if(!first){ first = {card, id, kind}; return; }
+      second = {card, id, kind};
+      lock = true; moves++;
+      updateStats();
+      // Hvis samme id men forskjellig kind -> match
+      if(first.id === second.id && first.kind !== second.kind){
+        // match!
+        setTimeout(()=>{
+          first.card.classList.add('matched');
+          second.card.classList.add('matched');
+          first.card.style.pointerEvents = 'none';
+          second.card.style.pointerEvents = 'none';
+          found++;
+          showToast('Riktig!');
+          resetTurn(true);
+          if(found === pairs.length) onWin();
+        }, 500);
+      } else {
+        // ikke match -> slå tilbake
+        setTimeout(()=>{
+          first.card.classList.remove('flipped');
+          second.card.classList.remove('flipped');
+          showToast('Ikke riktig, prøv igjen');
+          resetTurn(false);
+        }, 900);
+      }
+    }
+
+    function resetTurn(matched){ first = null; second = null; lock = false; updateStats(); }
+
+    function updateStats(){ movesEl.textContent = moves; foundEl.textContent = found; }
+
+    function onWin(){
+      showToast(`Gratulerer — du fant alle parene på ${moves} forsøk!`, 4000);
+      // Vis alle definisjoner fullt ut ved å fjerne kort-innhold begrensning
+      document.querySelectorAll('.card').forEach(c=>{
+        if(!c.classList.contains('matched')) c.classList.add('matched');
+      });
+    }
+
+    function showToast(msg,ms=1200){ toast.textContent = msg; toast.style.display='block'; clearTimeout(toast._t); toast._t = setTimeout(()=>{ toast.style.display='none'; }, ms); }
+
+    restartBtn.addEventListener('click',()=>{
+      // flip back all and rebuild
+      document.querySelectorAll('.card').forEach(c=>{ c.classList.remove('flipped'); c.classList.remove('matched'); c.style.pointerEvents = ''});
+      first = second = null; lock = false; moves = 0; found = 0;
+      shuffle(cards); buildGrid();
+    });
+
+    // bygger kort-objekter hver oppstart
+    buildGrid();
+
+    // Accessibility: la brukeren trykke Enter for å flippe et fokusert kort
+    grid.addEventListener('keydown', (e) => {
+      const el = document.activeElement;
+      if(e.key === 'Enter' && el && el.classList.contains('card')) el.click();
+    });
+
+    // Gjør kort fokusable
+    setTimeout(()=>{
+      document.querySelectorAll('.card').forEach(c=>c.setAttribute('tabindex','0'));
+    }, 100);
+  </script>
+</body>
+</html>
